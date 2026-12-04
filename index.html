@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wizard vs. Spiders</title>
 <style>
+#wrap{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none}
+#menuBtn{position:absolute;top:10px;right:10px;display:none;z-index:5;margin:0;padding:6px 12px;font-size:clamp(11px,1.6vw,15px);opacity:.85}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e9efe2;--fg:#1d2a1d;--panel:rgba(255,252,240,.95);--accent:#3b7d2b;--accent-fg:#fff;color-scheme:light}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101512;--fg:#e8efe4;--panel:rgba(24,32,26,.95);--accent:#6cc24a;--accent-fg:#0d1a08;color-scheme:dark}}
@@ -30,6 +33,7 @@ button{margin-top:8px;font:inherit;font-weight:700;font-size:clamp(14px,2.2vw,20
 <div id="ui"><div id="card"><h1 id="h"></h1><p id="msg"></p><p id="best"></p><button id="btn">Start</button></div><div id="credit">Made with Claude AI : Art and Code</div></div>
 <canvas id="c2" width="960" height="540"></canvas>
 <div id="toast"></div>
+<button id="menuBtn">Menu</button>
 </div>
 <script>
 // ===== TUNING CONSTANTS =====
@@ -52,6 +56,7 @@ const rand=(a,b)=>a+Math.random()*(b-a), ri=(a,b)=>Math.floor(rand(a,b+1)), lerp
 const fmt=s=>{s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let state='title',best=0,kills=0,wave30=false,P,E,t,st,zt,ang,bolts,eventDone,last=null,clock=0,lastPat='',orb={x:0,y:0},orb2={x:0,y:0},tgt1=null,zt2=0,boss=null,fled=false,finalDone=false,fx=[],shake=0;
 const keys={};
+const joy={on:false,id:null,ox:0,oy:0,dx:0,dy:0},JOY_R=60,JOY_DEAD=8;
 const WAVES=[{t:30,big:[12,19],small:[0,0]},{t:60,big:[14,22],small:[4,7]},{t:90,big:[13,18],small:[15,22]}];
 
 // grass background, drawn once
@@ -174,7 +179,8 @@ function land(e){const b=e.type==='boss',n=b?18:3,R=b?e.r:e.r*.8;
 function update(dt){
  clock+=dt;t+=dt;
  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
- if(mx||my){const l=Math.hypot(mx,my);P.x+=mx/l*C.BASE*C.PLAYER_MULT*dt;P.y+=my/l*C.BASE*C.PLAYER_MULT*dt;if(mx)P.face=mx>0?1:-1}
+ let spd=1;if(joy.on&&(joy.dx||joy.dy)){mx=joy.dx;my=joy.dy;spd=Math.min(1,Math.hypot(mx,my))}
+ if(mx||my){const l=Math.hypot(mx,my);P.x+=mx/l*spd*C.BASE*C.PLAYER_MULT*dt;P.y+=my/l*spd*C.BASE*C.PLAYER_MULT*dt;if(Math.abs(mx)>.2)P.face=mx>0?1:-1}
  P.x=Math.min(W-32-P.r,Math.max(32+P.r,P.x));P.y=Math.min(H-32,Math.max(70,P.y));
  P.inv=Math.max(0,P.inv-dt);finale(dt);
  if(boss){const f=boss.hp/boss.max,tg=f<=C.BOSS_P2?1:f<=C.BOSS_P1?.55:.08;boss.gl+=(tg-boss.gl)*Math.min(1,dt*3)}
@@ -296,15 +302,15 @@ function draw(){
 
 // ===== FLOW =====
 function show(h,m,b){hEl.textContent=h;msg.textContent=m;bestEl.textContent='Best time: '+(best?fmt(best):'--:--');btn.textContent=b;ui.style.display='flex'}
-function start(){reset();state='play';ui.style.display='none';document.getElementById('credit').style.display='none';btn.blur()}
-function end(win){state='end';shake=0;if(win)best=best?Math.min(best,t):t;
+function start(){reset();joy.on=false;joy.id=null;joy.dx=joy.dy=0;state='play';if(matchMedia('(pointer:coarse)').matches)document.getElementById('menuBtn').style.display='block';ui.style.display='none';document.getElementById('credit').style.display='none';btn.blur()}
+function end(win){state='end';joy.on=false;joy.id=null;joy.dx=joy.dy=0;document.getElementById('menuBtn').style.display='none';shake=0;if(win)best=best?Math.min(best,t):t;
  show(win?'Boss defeated!':'You died','Time: '+fmt(t)+(win?' (boss slain)':''),'Restart');document.getElementById('credit').style.display='block'}
-const MENU_MSG='Move with W A S D or the arrow keys. Your orb and zapper fire automatically. Survive the spider swarm! Press Esc during a run to quit back to this menu.';
+const MENU_MSG='Move with W A S D or the arrow keys. Your orb and zapper fire automatically. Survive the spider swarm! On a touch screen, drag anywhere to move (landscape works best). Press Esc during a run, or tap Menu on a touch screen, to quit back to this menu.';
 function idleBigs(){for(const p of[[250,102],[480,90],[710,102],[250,484],[480,494],[710,484]]){const e=add('big',p[0],p[1]);if(e)e.face=p[0]<W/2?1:-1}
  for(const p of[[210,143],[640,141],[330,402],[730,400]]){const e=add('small',p[0],p[1]);if(e){e.top=true;e.face=p[0]<W/2?1:-1}}}
 // menu smalls are drawn on a second canvas above the menu card, so they sit on top of it
-function drawTop(){ctxTop.clearRect(0,0,W,H);if(state!=='title')return;const main=ctx;ctx=ctxTop;for(const e of E)if(e.top)spider(e);ctx=main}
-function toMenu(){reset();idleBigs();state='title';shake=0;show('Wizard vs. Spiders',MENU_MSG,'Start')}
+function drawTop(){ctxTop.clearRect(0,0,W,H);if(state==='play'&&joy.on){const c=ctxTop;c.save();c.globalAlpha=.55;c.fillStyle='rgba(255,255,255,.18)';c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.arc(joy.ox,joy.oy,JOY_R,0,6.283);c.fill();c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(joy.ox+joy.dx*JOY_R,joy.oy+joy.dy*JOY_R,JOY_R*.42,0,6.283);c.fill();c.restore()}if(state!=='title')return;const main=ctx;ctx=ctxTop;for(const e of E)if(e.top)spider(e);ctx=main}
+function toMenu(){document.getElementById('menuBtn').style.display='none';joy.on=false;joy.id=null;joy.dx=joy.dy=0;reset();idleBigs();state='title';shake=0;show('Wizard vs. Spiders',MENU_MSG,'Start')}
 idleBigs();show('Wizard vs. Spiders',MENU_MSG,'Start');
 btn.addEventListener('click',start);
 function skip(){if(state==='play'&&t>=C.SKIP_T)return;if(state!=='play')start();t=C.SKIP_T;kills=Math.max(kills,C.SKIP_KILLS);toast('Skipped to 1:56')}
@@ -319,6 +325,19 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+// ===== TOUCH / DRAG CONTROLS (floating joystick) =====
+const wrapEl=document.getElementById('wrap');
+function joyUpdate(e){const rc=cv.getBoundingClientRect(),x=(e.clientX-rc.left)*W/rc.width,y=(e.clientY-rc.top)*H/rc.height,ddx=x-joy.ox,ddy=y-joy.oy,d=Math.hypot(ddx,ddy);
+ if(d<JOY_DEAD){joy.dx=joy.dy=0;return}
+ const v=Math.min(1,d/JOY_R);joy.dx=ddx/d*v;joy.dy=ddy/d*v;
+ if(d>JOY_R){joy.ox+=ddx/d*(d-JOY_R);joy.oy+=ddy/d*(d-JOY_R)}}
+wrapEl.addEventListener('pointerdown',e=>{if(state!=='play'||joy.id!==null||e.target.closest('button'))return;
+ const rc=cv.getBoundingClientRect();joy.id=e.pointerId;joy.on=true;joy.ox=(e.clientX-rc.left)*W/rc.width;joy.oy=(e.clientY-rc.top)*H/rc.height;joy.dx=joy.dy=0;
+ try{wrapEl.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+wrapEl.addEventListener('pointermove',e=>{if(e.pointerId===joy.id&&joy.on){joyUpdate(e);e.preventDefault()}});
+const joyEnd=e=>{if(e.pointerId===joy.id){joy.on=false;joy.id=null;joy.dx=joy.dy=0}};
+wrapEl.addEventListener('pointerup',joyEnd);wrapEl.addEventListener('pointercancel',joyEnd);
+document.getElementById('menuBtn').addEventListener('click',()=>{if(state==='play')toMenu()});
 function frame(ts){const dt=Math.min(.05,last===null?0:(ts-last)/1000);last=ts;
  if(state==='play')update(dt);else{clock+=dt;ang+=C.ORB_SPEED*dt*.5;orb.x=P.x+Math.cos(ang)*C.ORB_RX;orb.y=P.y+Math.sin(ang)*C.ORB_RY}
  draw();drawTop();requestAnimationFrame(frame)}
