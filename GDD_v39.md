@@ -11,7 +11,7 @@ Move around a walled single-screen arena while two auto-weapons fire. Dodge spid
 ## Controls
 - **WASD or arrow keys:** move (diagonals normalized). **Enter / Space:** start or restart. **Esc:** quit a run to the menu.
 - Weapons are automatic.
-- **Dev tools (hidden):** K+L on the title or end screen toggles "No death mode". O+L skips to 1:56 with 150 kills. Both show a toast. Remove or document these before sharing widely.
+- Mobile support also available. 
 
 ## Win / Lose
 - **Lose:** HP reaches 0 (unless No death mode is on).
