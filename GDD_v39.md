@@ -2,7 +2,7 @@
 
 *Supersedes the v1 GDD (`GDD.md`). Written from the final source file, so numbers match the code.*
 
-**Platform:** single `index.html`, HTML5 canvas (two stacked canvases, the second only for menu spiders), vanilla JS, no libraries, no image or audio files. Keyboard only.
+**Platform:** single `index.html`, HTML5 canvas (two stacked canvases, the second only for menu spiders), vanilla JS, no libraries, no image or audio files. 
 **Audience:** casual players, one run is about 2 to 3 minutes. **Credit:** "Made with Claude AI : Art and Code" shown on the end screen.
 
 ## Core Loop
